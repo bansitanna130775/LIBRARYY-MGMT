@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://libraryy-mgmt-2.onrender.com/api/:path*"
+    }
+  ]
+}
