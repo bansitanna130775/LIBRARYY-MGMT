@@ -1,0 +1,12 @@
+body {
+  margin: 0;
+  background: #f4f6f8;
+  color: #24364b;
+  font-family: Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
