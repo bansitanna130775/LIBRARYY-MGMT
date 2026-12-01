@@ -1,9 +1,8 @@
 const path = require('path');
-
 require('dotenv').config({ path: path.join(__dirname, '../../.env') });
-
 const express = require('express');
 const mongoose = require('mongoose');
+const cors = require('cors');
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -20,13 +19,34 @@ const bookSchema = new mongoose.Schema(
 
 const Book = mongoose.model('Book', bookSchema);
 
+const allowedOrigins = [
+  process.env.CLIENT_URL,
+  'http://localhost:3000',
+  'http://localhost:5173',
+].filter(Boolean);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Not allowed by CORS'));
+    },
+  })
+);
+
 app.use(express.json());
+
+app.get('/', (request, response) => {
+  response.json({ status: 'ok', service: 'library-mgmt-api' });
+});
 
 app.use('/api', (request, response, next) => {
   if (mongoose.connection.readyState !== 1) {
     return response.status(503).json({
       message:
-        'MongoDB is not connected. Put MONGODB_URI=your Atlas connection string in miniproject/.env. Do not put it in .env.example.',
+        'MongoDB is not connected. Set MONGODB_URI in your Render environment variables.',
     });
   }
   next();
@@ -56,8 +76,11 @@ app.post('/api/books', async (request, response, next) => {
         .status(400)
         .json({ message: 'Title, author, and ISBN are required.' });
     }
-
-    const book = await Book.create({ title, author, isbn });
+    const book = await Book.create({
+      title: title.trim(),
+      author: author.trim(),
+      isbn: isbn.trim(),
+    });
     response.status(201).json(book);
   } catch (error) {
     next(error);
@@ -80,7 +103,6 @@ app.patch('/api/books/:id', async (request, response, next) => {
         updates[field] = request.body[field].trim();
       }
     }
-
     if ('available' in request.body) {
       if (typeof request.body.available !== 'boolean') {
         return response
@@ -89,13 +111,11 @@ app.patch('/api/books/:id', async (request, response, next) => {
       }
       updates.available = request.body.available;
     }
-
     if (Object.keys(updates).length === 0) {
       return response
         .status(400)
         .json({ message: 'Provide at least one book field to update.' });
     }
-
     const book = await Book.findByIdAndUpdate(request.params.id, updates, {
       new: true,
       runValidators: true,
@@ -125,28 +145,24 @@ app.use('/api', (request, response) => {
   response.status(404).json({ message: 'API route not found.' });
 });
 
-app.use(express.static(path.join(__dirname, '../../build')));
-app.use((request, response) => {
-  response.sendFile(path.join(__dirname, '../../build', 'index.html'));
-});
-
 app.use((error, request, response, next) => {
   if (response.headersSent) {
     return next(error);
   }
-
-  if (error.code === 11000) {
-    return response.status(409).json({ message: 'That ISBN is already in use.' });
+  if (error.message === 'Not allowed by CORS') {
+    return response.status(403).json({ message: 'Origin not allowed by CORS.' });
   }
-
+  if (error.code === 11000) {
+    return response
+      .status(409)
+      .json({ message: 'That ISBN is already in use.' });
+  }
   if (error.name === 'ValidationError' || error.name === 'CastError') {
     return response.status(400).json({ message: 'Invalid book details.' });
   }
-
   if (error.status === 400) {
     return response.status(400).json({ message: 'Invalid request body.' });
   }
-
   console.error(error);
   response.status(500).json({ message: 'Server error. Please try again.' });
 });
@@ -155,18 +171,18 @@ function startServer() {
   app.listen(port, () => {
     console.log(`Library server is running on port ${port}.`);
   });
-
   if (!process.env.MONGODB_URI) {
     console.error(
-      'MONGODB_URI is missing. Add it to miniproject/.env to enable book storage.'
+      'MONGODB_URI is missing. Add it to your environment variables to enable book storage.'
     );
     return;
   }
-
   mongoose
     .connect(process.env.MONGODB_URI)
     .then(() => console.log('Connected to MongoDB.'))
-    .catch((error) => console.error('Could not connect to MongoDB:', error.message));
+    .catch((error) =>
+      console.error('Could not connect to MongoDB:', error.message)
+    );
 }
 
 startServer();
