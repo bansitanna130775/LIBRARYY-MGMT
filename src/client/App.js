@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-
 import './App.css';
 
 const emptyBook = { title: '', author: '', isbn: '' };
 const API_BASE = (process.env.REACT_APP_API_URL || '').replace(/\/$/, '');
+
 async function readResponse(response) {
   try {
     return await response.json();
@@ -26,9 +26,8 @@ function App() {
   async function loadBooks() {
     setLoading(true);
     setError('');
-
     try {
-     const response = await fetch(`${API_BASE}/api/books`);
+      const response = await fetch(`${API_BASE}/api/books`);
       const data = await readResponse(response);
       if (!response.ok) {
         throw new Error(data.message || 'Could not load books.');
@@ -48,19 +47,12 @@ function App() {
   async function sendRequest(url, options, successMessage) {
     setError('');
     setMessage('');
-
     try {
-      const saved = await sendRequest(
-  editingId ? `${API_BASE}/api/books/${editingId}` : `${API_BASE}/api/books`,
-  {
-    method: editingId ? 'PATCH' : 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(form),
-  },
-  editingId ? 'Book updated.' : 'Book added.'
-);
+      const response = await fetch(url, options);
+      const data = await readResponse(response);
+      if (!response.ok) {
+        throw new Error(data.message || 'Request failed.');
       }
-
       setMessage(successMessage);
       await loadBooks();
       return true;
@@ -74,7 +66,7 @@ function App() {
     event.preventDefault();
     const isEditing = Boolean(editingId);
     const saved = await sendRequest(
-      isEditing ? `/api/books/${editingId}` : '/api/books',
+      isEditing ? `${API_BASE}/api/books/${editingId}` : `${API_BASE}/api/books`,
       {
         method: isEditing ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -82,7 +74,6 @@ function App() {
       },
       isEditing ? 'Book updated.' : 'Book added.'
     );
-
     if (saved) {
       setForm(emptyBook);
       setEditingId('');
@@ -103,7 +94,7 @@ function App() {
 
   function updateBook(id, updates, successMessage) {
     return sendRequest(
-      `/api/books/${id}`,
+      `${API_BASE}/api/books/${id}`,
       {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -117,9 +108,8 @@ function App() {
     if (!window.confirm(`Remove "${book.title}" from the library?`)) {
       return;
     }
-
     sendRequest(
-      `/api/books/${book._id}`,
+      `${API_BASE}/api/books/${book._id}`,
       { method: 'DELETE' },
       'Book removed.'
     );
@@ -131,6 +121,7 @@ function App() {
       .toLowerCase()
       .includes(query);
   });
+
   const availableCount = books.filter((book) => book.available).length;
 
   return (
@@ -155,9 +146,7 @@ function App() {
             <input
               required
               value={form.title}
-              onChange={(event) =>
-                setForm({ ...form, title: event.target.value })
-              }
+              onChange={(event) => setForm({ ...form, title: event.target.value })}
               placeholder="For example, The Alchemist"
             />
           </label>
@@ -166,9 +155,7 @@ function App() {
             <input
               required
               value={form.author}
-              onChange={(event) =>
-                setForm({ ...form, author: event.target.value })
-              }
+              onChange={(event) => setForm({ ...form, author: event.target.value })}
               placeholder="Author name"
             />
           </label>
@@ -177,9 +164,7 @@ function App() {
             <input
               required
               value={form.isbn}
-              onChange={(event) =>
-                setForm({ ...form, isbn: event.target.value })
-              }
+              onChange={(event) => setForm({ ...form, isbn: event.target.value })}
               placeholder="Book ISBN"
             />
           </label>
@@ -217,6 +202,7 @@ function App() {
 
         {message && <p className="notice success">{message}</p>}
         {error && <p className="notice error">{error}</p>}
+
         {loading ? (
           <p className="empty-state">Loading books...</p>
         ) : error ? null : visibleBooks.length === 0 ? (
@@ -246,9 +232,7 @@ function App() {
                     <td>
                       <span
                         className={
-                          book.available
-                            ? 'status available'
-                            : 'status borrowed'
+                          book.available ? 'status available' : 'status borrowed'
                         }
                       >
                         {book.available ? 'Available' : 'Issued'}
@@ -290,6 +274,7 @@ function App() {
           </div>
         )}
       </section>
+
       <footer>Library Management · A student project</footer>
     </main>
   );
