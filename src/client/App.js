@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-const API_BASE = (process.env.REACT_APP_API_URL || '').replace(/\/$/, '');
+
 import './App.css';
 
 const emptyBook = { title: '', author: '', isbn: '' };
