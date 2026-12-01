@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+const API_BASE = (process.env.REACT_APP_API_URL || '').replace(/\/$/, '');
 import './App.css';
 
 const emptyBook = { title: '', author: '', isbn: '' };
-
+const API_BASE = (process.env.REACT_APP_API_URL || '').replace(/\/$/, '');
 async function readResponse(response) {
   try {
     return await response.json();
@@ -27,7 +28,7 @@ function App() {
     setError('');
 
     try {
-      const response = await fetch('/api/books');
+     const response = await fetch(`${API_BASE}/api/books`);
       const data = await readResponse(response);
       if (!response.ok) {
         throw new Error(data.message || 'Could not load books.');
@@ -49,10 +50,15 @@ function App() {
     setMessage('');
 
     try {
-      const response = await fetch(url, options);
-      const data = await readResponse(response);
-      if (!response.ok) {
-        throw new Error(data.message || 'The request could not be completed.');
+      const saved = await sendRequest(
+  editingId ? `${API_BASE}/api/books/${editingId}` : `${API_BASE}/api/books`,
+  {
+    method: editingId ? 'PATCH' : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(form),
+  },
+  editingId ? 'Book updated.' : 'Book added.'
+);
       }
 
       setMessage(successMessage);
